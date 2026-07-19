@@ -1,0 +1,131 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String           @id @default(uuid())
+  name         String
+  email        String           @unique
+  passwordHash String           @map("password_hash")
+  role         String           // "ADMIN", "TEACHER", "STUDENT"
+  phone        String?
+  createdAt    DateTime         @default(now()) @map("created_at")
+  
+  // Relations
+  studentProfile StudentProfile?
+  coachingReport coachingReports[] @relation("CoachReports")
+  studentReports coachingReports[] @relation("StudentReports")
+
+  @@map("users")
+}
+
+model StudentProfile {
+  id             String   @id @default(uuid())
+  userId         String   @unique @map("user_id")
+  currentLevel   String   @map("current_level") // "A1", "A2", "B1", "B2", "C1"
+  enrollmentTier String   @map("enrollment_tier") // "Group", "Private-16", "Private-24", "Private-32"
+  coachId        String?  @map("coach_id")
+  streakCount    Int      @default(0) @map("streak_count")
+  targetExam     String?  @map("target_exam") // "IELTS", "TOEFL", "PTE", "SAT", "General"
+
+  // Relations
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("student_profiles")
+}
+
+model CourseWeek {
+  id                String @id @default(uuid())
+  courseName        String @map("course_name")
+  level             String // "A1-A2", "B1-B2"
+  weekNumber        Int    @map("week_number")
+  topicsCovered     String @map("topics_covered") // Text details or JSON array of topics
+  digitalAssetsUrls String @map("digital_assets_urls") // JSON array of asset links
+
+  @@map("courses_and_weeks")
+}
+
+model VocabularyBank {
+  id             String @id @default(uuid())
+  level          String // "A1-A2", "B1-B2"
+  weekNumber     Int    @map("week_number")
+  word           String
+  definition     String
+  sampleSentence String @map("sample_sentence")
+
+  @@map("vocabulary_banks")
+}
+
+model MockExam {
+  id              String   @id @default(uuid())
+  title           String
+  targetLevel     String   @map("target_level")
+  totalQuestions  Int      @map("total_questions")
+  durationMinutes Int      @map("duration_minutes")
+  jsonStructure   String   @map("json_structure") // JSON string containing questions, options, correct answers
+
+  // Relations
+  examResults     ExamResult[]
+
+  @@map("mock_exams")
+}
+
+model ExamResult {
+  id              String   @id @default(uuid())
+  studentId       String   @map("student_id")
+  examId          String   @map("exam_id")
+  grammarScore    Int      @map("grammar_score")
+  readingScore    Int      @map("reading_score")
+  vocabularyScore Int      @map("vocabulary_score")
+  overallScore    Int      @map("overall_score")
+  evaluatedAt     DateTime @default(now()) @map("evaluated_at")
+
+  // Relations
+  exam            MockExam @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@map("exam_results")
+}
+
+model coachingReports {
+  id                 String   @id @default(uuid())
+  studentId          String   @map("student_id")
+  coachId            String   @map("coach_id")
+  monthIndex         Int      @map("month_index")
+  behavioralFeedback String   @map("behavioral_feedback")
+  targetMilestones   String   @map("target_milestones") // Text or JSON array
+  createdAt          DateTime @default(now()) @map("created_at")
+
+  // Relations
+  student            User     @relation("StudentReports", fields: [studentId], references: [id], onDelete: Cascade)
+  coach              User     @relation("CoachReports", fields: [coachId], references: [id], onDelete: Cascade)
+
+  @@map("coaching_reports")
+}
+
+model SpeakingClubSession {
+  id                 String   @id @default(uuid())
+  scheduleTimestamp  DateTime @map("schedule_timestamp")
+  topicTitle         String   @map("topic_title")
+  zoomLink           String   @map("zoom_link")
+  maxCapacity        Int      @map("max_capacity")
+  bookedStudentIds   String   @map("booked_student_ids") // JSON array of user IDs
+
+  @@map("speaking_club_sessions")
+}
+
+model Lead {
+  id          String   @id @default(uuid())
+  name        String
+  email       String
+  phone       String
+  message     String?
+  claimedPromo Boolean  @default(false) @map("claimed_promo")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("leads")
+}
